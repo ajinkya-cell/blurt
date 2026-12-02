@@ -44,6 +44,15 @@ Put a Neon connection string in `.env` as `DATABASE_URL`, plus a random `BETTER_
 - If your internet provider's DNS can't find the Neon host, the app falls back to Cloudflare/Google DNS by itself.
 - Without `DATABASE_URL` the app runs in local mode: no sign-in, the list stays in the browser.
 
+## Deploying
+Set the same variables as your `.env` on the host (never commit `.env`), with
+`BETTER_AUTH_URL` changed to the live address, e.g. `https://your-app.onrender.com`.
+Run it with `npm run build` then `npm start`. Use a normal Node host (Render, Railway, Fly.io)
+so the live voice socket works; on Vercel the app still works but voice falls back to
+upload-then-transcribe, which is slower.
+"Invalid origin" on sign-in means the site's address isn't trusted: set `BETTER_AUTH_URL`
+(or add it to `TRUSTED_ORIGINS`) and redeploy.
+
 ## Themes
 Five palettes, each with light and dark: Original, Tomato & Sage, Navy & Coral, Teal & Sunflower,
 Violet & Apricot. Tap the colour dot (or press **T**) to cycle, or pick one in Settings.
