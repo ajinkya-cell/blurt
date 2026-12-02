@@ -2,6 +2,7 @@
 
 .dot { width: 14px; height: 14px; border-radius: 50%; background: var(--rec); display: inline-block; box-shadow: 0 0 0 4px var(--rec-soft); }
 .auth-brand-mini { display: inline-flex; align-items: center; gap: 10px; font-weight: 900; font-size: 20px; letter-spacing: -.02em; }
+.auth-brand-mini > span:last-child, .brand-top > span:last-child { font-family: "Pally", var(--font-nunito), sans-serif; font-weight: 700; letter-spacing: -.01em; }
 .auth-brand-mini em, .brand-top em { font-style: normal; color: var(--rec); }
 .spinner { width: 20px; height: 20px; border-radius: 50%; border: 3px solid currentColor; border-right-color: transparent; display: inline-block; animation: spin .7s linear infinite; }
 

@@ -23,6 +23,9 @@ export default function RootLayout({ children }) {
     <html lang="en" className={nunito.variable} data-theme="original" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        {/* Pally (Fontshare) for the "blurt." wordmark, matching the app icon. */}
+        <link rel="preconnect" href="https://api.fontshare.com" crossOrigin="" />
+        <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=pally@700&display=swap" />
       </head>
       <body>{children}</body>
     </html>
