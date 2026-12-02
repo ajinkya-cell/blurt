@@ -41,7 +41,10 @@ export default function AuthForm({ initialMode = "signin", google = false }) {
       return fail(
         code === "INVALID_EMAIL_OR_PASSWORD" ? "That email and password don't match."
           : code === "USER_ALREADY_EXISTS" || code === "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL" ? "There's already an account with that email. Sign in instead?"
-          : res.error.message || "Something went wrong. Try again.",
+          : res.error.message
+            || (res.error.status === 404 ? "Accounts aren't switched on for this site yet (DATABASE_URL isn't set on the server)."
+              : res.error.status >= 500 ? `The server hit an error (${res.error.status}). Check /api/health for what's missing.`
+              : `Something went wrong (${res.error.status || "no connection"}). Try again.`),
       );
     }
     store.set("onboarded", true);
