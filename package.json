@@ -1,0 +1,23 @@
+{
+  "name": "blurt",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Voice-first, stupid-simple to-do list (Next.js) with free, highly accurate speech-to-text (Gemini 3.5 Transcribe Live + Flash-Lite).",
+  "scripts": {
+    "dev": "node --env-file-if-exists=.env server.mjs",
+    "build": "next build",
+    "start": "node --env-file-if-exists=.env server.mjs --prod"
+  },
+  "engines": {
+    "node": ">=22.9"
+  },
+  "dependencies": {
+    "better-auth": "^1.7.29",
+    "next": "^16.4.6",
+    "pg": "^8.23.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "ws": "^8.23.1"
+  }
+}

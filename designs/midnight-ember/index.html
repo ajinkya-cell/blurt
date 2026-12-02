@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en" data-appearance="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0d12" />
+  <title>Stupido Lite — just say it</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="shell">
+    <aside class="side">
+      <div class="brand">
+        <span class="brand-mark"></span>
+        <span>stupido<em>lite</em></span>
+      </div>
+      <nav class="nav" id="nav" aria-label="Views"></nav>
+      <div class="side-foot">
+        <button class="icon-btn" id="undoBtn" title="Undo (Ctrl+Z)" aria-label="Undo" disabled>
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+          <span class="icon-label">Undo</span>
+        </button>
+        <button class="icon-btn" id="settingsBtn" title="Settings" aria-label="Settings">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>
+          <span class="icon-label">Settings</span>
+        </button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="head">
+        <div>
+          <p class="eyebrow" id="dateLine"></p>
+          <h1 class="title" id="title">Everything</h1>
+          <p class="sub" id="subLine"></p>
+        </div>
+      </header>
+
+      <section class="heard hidden" id="heard">
+        <div class="heard-icon">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3 12h2M7 8v8M11 5v14M15 8v8M19 11v2"/></svg>
+        </div>
+        <div class="heard-body">
+          <p class="heard-text" id="heardText"></p>
+          <p class="heard-summary" id="summaryText"></p>
+        </div>
+        <button class="heard-undo" id="heardUndo">Undo</button>
+      </section>
+
+      <section class="board" id="list"></section>
+
+      <div class="empty hidden" id="empty">
+        <div class="orb-art"><span></span><span></span><span></span></div>
+        <h2 id="emptyTitle">Your head, emptied.</h2>
+        <p id="emptyText">Hit the ember button and talk like you would to a friend — pauses, "um"s and "no wait—" are all fine.</p>
+      </div>
+    </main>
+  </div>
+
+  <footer class="capsule-wrap">
+    <div class="status" id="status"></div>
+    <div class="capsule" id="capsule">
+      <button class="orb" id="micBtn" aria-label="Start recording" title="Talk (Space)">
+        <svg class="ico-mic" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+        <span class="ico-stop"></span>
+        <span class="ico-spin"></span>
+      </button>
+
+      <form class="type-row" id="typeForm">
+        <input id="typeInput" placeholder="Talk, or type what's on your plate…" autocomplete="off" enterkeyhint="send" />
+        <button class="send" aria-label="Send">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </button>
+      </form>
+
+      <div class="live-row hidden" id="wave">
+        <p class="wave-text" id="waveText">Listening…</p>
+        <div class="bars" id="bars"></div>
+        <span class="timer" id="timer">0:00</span>
+      </div>
+    </div>
+  </footer>
+
+  <dialog id="settings">
+    <form method="dialog" class="sheet">
+      <h2>Settings</h2>
+      <label class="field">
+        <span>Names &amp; words I should always get right</span>
+        <small>One per line: people, places, brands, jargon. This is the biggest accuracy boost.</small>
+        <textarea id="vocab" rows="6" placeholder="Ajinkya&#10;Marcus Aurelius&#10;DHL Infra Bulls&#10;Supabase"></textarea>
+      </label>
+      <label class="field">
+        <span>Language</span>
+        <select id="language">
+          <option value="auto">Auto-detect (handles mixing)</option>
+          <option value="en-IN">English (India)</option>
+          <option value="en-US">English (US)</option>
+          <option value="en-GB">English (UK)</option>
+          <option value="hi-IN">Hindi</option>
+          <option value="mr-IN">Marathi</option>
+          <option value="es-ES">Spanish</option>
+          <option value="fr-FR">French</option>
+          <option value="de-DE">German</option>
+          <option value="ja-JP">Japanese</option>
+        </select>
+      </label>
+      <div class="field">
+        <span>Appearance</span>
+        <div class="seg" id="appearance">
+          <button type="button" data-a="dark">Dark</button>
+          <button type="button" data-a="light">Light</button>
+          <button type="button" data-a="system">System</button>
+        </div>
+      </div>
+      <div class="sheet-actions">
+        <button type="button" class="btn" id="clearDone">Clear completed</button>
+        <button class="btn primary" value="close">Done</button>
+      </div>
+      <p class="engine" id="engine"></p>
+    </form>
+  </dialog>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#f2f2f4" />
+  <title>Stupido Lite — just say it</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <main class="app">
+    <header class="top">
+      <nav class="chips" id="chips" aria-label="Categories"></nav>
+      <button class="round undo" id="undoBtn" aria-label="Undo last change" title="Undo" disabled>
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+      </button>
+      <button class="round ghost" id="settingsBtn" aria-label="Settings" title="Settings">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg>
+      </button>
+    </header>
+
+    <section class="heard hidden" id="heard">
+      <p class="heard-text" id="heardText"></p>
+      <p class="heard-summary" id="summaryText"></p>
+    </section>
+
+    <section class="panel">
+      <div class="grabber"></div>
+      <div id="list" class="list"></div>
+      <div class="empty" id="empty">
+        <div class="empty-blob">🎙️</div>
+        <h1>What's on your plate?</h1>
+        <p>Hit the red button and just rant.<br />Ums, pauses, "no wait—" — all fine.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="dock">
+    <div class="status" id="status"></div>
+
+    <div class="wave hidden" id="wave">
+      <p class="wave-text" id="waveText">Listening…</p>
+      <div class="bars" id="bars"></div>
+    </div>
+
+    <form class="type-sheet hidden" id="typeForm">
+      <input id="typeInput" placeholder="Type it. You do you." autocomplete="off" enterkeyhint="send" />
+      <button class="send" aria-label="Send">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+      </button>
+    </form>
+
+    <div class="dock-row">
+      <button class="side" id="doneBtn" aria-pressed="false" title="Show completed">
+        <span class="side-count" id="doneCount">0</span>
+        <span class="side-label">done</span>
+      </button>
+      <div class="pill">
+        <button class="plus" id="plusBtn" aria-label="Type a task">
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+        <button class="mic" id="micBtn" aria-label="Start recording"><span class="mic-core"></span></button>
+      </div>
+      <button class="side" id="upcomingBtn" aria-pressed="false" title="Show tasks with due dates">
+        <span class="side-count" id="dueCount">0</span>
+        <span class="side-label">dated</span>
+      </button>
+    </div>
+  </footer>
+
+  <dialog id="settings">
+    <form method="dialog" class="sheet">
+      <h2>Settings</h2>
+      <label class="field">
+        <span>Names &amp; words I should always get right</span>
+        <small>One per line: people, places, brands, jargon. This is the biggest accuracy boost.</small>
+        <textarea id="vocab" rows="6" placeholder="Ajinkya&#10;Marcus Aurelius&#10;Pune&#10;Supabase"></textarea>
+      </label>
+      <label class="field">
+        <span>Language</span>
+        <select id="language">
+          <option value="auto">Auto-detect (handles mixing)</option>
+          <option value="en-IN">English (India)</option>
+          <option value="en-US">English (US)</option>
+          <option value="en-GB">English (UK)</option>
+          <option value="hi-IN">Hindi</option>
+          <option value="mr-IN">Marathi</option>
+          <option value="es-ES">Spanish</option>
+          <option value="fr-FR">French</option>
+          <option value="de-DE">German</option>
+          <option value="ja-JP">Japanese</option>
+        </select>
+      </label>
+      <div class="field">
+        <span>Appearance</span>
+        <div class="seg" id="appearance">
+          <button type="button" data-a="light">Light</button>
+          <button type="button" data-a="dark">Dark</button>
+          <button type="button" data-a="system">System</button>
+        </div>
+      </div>
+      <div class="sheet-actions">
+        <button type="button" class="btn" id="clearDone">Clear completed</button>
+        <button class="btn primary" value="close">Done</button>
+      </div>
+      <p class="engine" id="engine"></p>
+    </form>
+  </dialog>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
