@@ -30,6 +30,7 @@ const SettingsDialog = forwardRef(function SettingsDialog(
     await authClient.signOut();
     store.set("todos", []); // don't leave this account's list on a shared device
     store.set("unsaved", false);
+    store.set("deleted", {});
     window.location.href = "/login";
   };
 

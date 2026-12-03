@@ -18,7 +18,7 @@ export async function GET(req) {
   const u = await user(req);
   if (u.error) return u.error;
   const space = await loadSpace(u.id);
-  return Response.json({ todos: space?.todos ?? null, settings: space?.settings ?? {}, updatedAt: space?.updated_at ?? null });
+  return Response.json({ todos: space?.todos ?? null, deleted: space?.deleted ?? {}, settings: space?.settings ?? {}, updatedAt: space?.updated_at ?? null });
 }
 
 export async function PUT(req) {
@@ -32,10 +32,15 @@ export async function PUT(req) {
     if (!Array.isArray(body.todos) || body.todos.length > MAX_TODOS) return Response.json({ error: "Bad list" }, { status: 400 });
     todos = body.todos;
   }
+  // Tombstones: { taskId: deletedAtMs }. Older app versions don't send them, which is fine.
+  let deleted = {};
+  if (body.deleted && typeof body.deleted === "object" && !Array.isArray(body.deleted)) {
+    deleted = Object.fromEntries(Object.entries(body.deleted).filter(([, at]) => typeof at === "number").slice(0, 5000));
+  }
   let settings;
   if (body.settings && typeof body.settings === "object") {
     settings = Object.fromEntries(SETTINGS_KEYS.filter((k) => typeof body.settings[k] === "string").map((k) => [k, body.settings[k].slice(0, 5000)]));
   }
-  await saveSpace(u.id, { todos, settings });
-  return Response.json({ ok: true });
+  const saved = await saveSpace(u.id, { todos, deleted, settings });
+  return Response.json({ ok: true, ...saved });
 }

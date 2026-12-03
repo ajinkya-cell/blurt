@@ -6,6 +6,9 @@ import Toasts, { useToasts } from "./Toasts";
 import { BAR_N, useVoice } from "./useVoice";
 import { STATUS_NEXT, forServer, normalize, postProcess, store, todayISO, todayLine } from "@/lib/client";
 import { DEFAULT_THEME, nextTheme, paint, themeName } from "@/lib/themes";
+import { merge, same, stamp } from "@/lib/sync.mjs";
+
+const PULL_EVERY = 15_000; // check for changes from other devices while the page is on screen
 
 function greeting() {
   const h = new Date().getHours();
@@ -55,40 +58,71 @@ export default function BlurtApp({ user }) {
   const setStatus = useCallback((msg, err = false) => setStatusState({ msg, err }), []);
 
   // ---------- persist (browser cache always, account when signed in) ----------
+  // Tombstones for deleted tasks ({id: time}), so deletes reach other devices (lib/sync.mjs).
+  const deletedRef = useRef({});
+  const setDeleted = (d) => { deletedRef.current = d; store.set("deleted", d); };
+  // The list exactly as it came from the account: showing it shouldn't trigger a save.
+  const remoteRef = useRef(null);
+  const adoptRemote = useCallback((list) => {
+    remoteRef.current = list;
+    todosRef.current = list;
+    historyRef.current = []; // undoing past a change from another device could delete it
+    setCanUndo(false);
+    setTodos(list);
+  }, []);
+  // Bring in the account's copy: keep every task from both sides, newest version of each.
+  const catchUp = useCallback((space) => {
+    const m = merge(todosRef.current, (space.todos || []).map(normalize), deletedRef.current, space.deleted);
+    setDeleted(m.deleted);
+    if (!same(m.list, todosRef.current)) adoptRemote(m.list);
+    return m.list;
+  }, [adoptRemote]);
+
   const pending = useRef({});
   const saveTimer = useRef(0);
+  const saving = useRef(0); // saves queued or in flight; don't pull over them
   const queueSave = useCallback((part) => {
     if (!cloud) return;
     Object.assign(pending.current, part);
     if (part.todos) store.set("unsaved", true);
     setSync("saving");
+    if (!saveTimer.current) saving.current++;
     clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(async () => {
+      saveTimer.current = 0;
       const body = pending.current;
       pending.current = {};
+      if (body.todos) body.deleted = deletedRef.current;
       try {
         const r = await fetch("/api/space", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
         if (r.status === 401) { window.location.href = "/login"; return; }
         if (!r.ok) throw new Error(`save failed (${r.status})`);
+        const saved = await r.json().catch(() => ({}));
+        if (body.todos && saved.todos) catchUp(saved);
         if (!pending.current.todos) store.set("unsaved", false);
         setSync("ok");
       } catch {
         // Keep what didn't save; it goes out with the next change.
         pending.current = { ...body, ...pending.current };
         setSync("off");
+      } finally {
+        saving.current--;
       }
     }, 700);
-  }, [cloud]);
+  }, [cloud, catchUp]);
 
   // ---------- load ----------
   useEffect(() => {
+    // This device's copy belongs to whoever was signed in last; never mix it into another account.
+    const mine = !cloud || store.get("owner", null) === user.email;
     const local = {
-      todos: store.get("todos", []).map(normalize),
+      todos: mine ? store.get("todos", []).map(normalize) : [],
       vocab: store.get("vocab", ""),
       language: store.get("language", "auto"),
       appearance: store.get("appearance", "light"),
       theme: store.get("theme", DEFAULT_THEME),
     };
+    deletedRef.current = mine ? store.get("deleted", {}) : {};
     const use = (s) => {
       setTodos(s.todos);
       setVocab(s.vocab);
@@ -101,7 +135,9 @@ export default function BlurtApp({ user }) {
 
     if (!cloud) use(local);
     else {
-      fetch("/api/space")
+      const owner = store.get("owner", null);
+      const unsaved = store.get("unsaved", false) && (mine || owner === null);
+      fetch("/api/space", { cache: "no-store" })
         .then((r) => {
           if (r.status === 401) { window.location.href = "/login"; throw new Error("signed out"); }
           if (!r.ok) throw new Error("load failed");
@@ -109,20 +145,22 @@ export default function BlurtApp({ user }) {
         })
         .then((space) => {
           const s = space.settings || {};
-          // First sign-in on this device (server has nothing yet), or changes here that never reached
-          // the server: keep what's on this device and upload it.
+          store.set("owner", user.email);
           const firstTime = space.todos == null;
-          const unsaved = store.get("unsaved", false);
-          const keepLocal = firstTime || unsaved;
-          if (unsaved) queueSave({ todos: local.todos });
+          const server = (space.todos || []).map(normalize);
+          // Changes made here that never reached the account get merged in, not dropped.
+          const mineToo = firstTime || unsaved ? store.get("todos", []).map(normalize) : [];
+          const m = merge(mineToo, server, deletedRef.current, space.deleted);
+          setDeleted(m.deleted);
+          if (same(m.list, server)) remoteRef.current = m.list;
           use({
-            todos: keepLocal ? local.todos : space.todos.map(normalize),
+            todos: m.list,
             vocab: s.vocab ?? local.vocab,
             language: s.language ?? local.language,
             appearance: s.appearance ?? local.appearance,
             theme: s.theme ?? local.theme,
           });
-          if (firstTime && local.todos.length) toast(`Moved ${local.todos.length} task${local.todos.length > 1 ? "s" : ""} into your account`);
+          if (firstTime && mineToo.length) toast(`Moved ${mineToo.length} task${mineToo.length > 1 ? "s" : ""} into your account`);
         })
         .catch((e) => {
           if (e.message === "signed out") return;
@@ -136,13 +174,47 @@ export default function BlurtApp({ user }) {
       setEngine(`Live STT: gemini-3.5-transcribe-live · fallback ${h.transcribe}${h.groq ? " + Groq" : ""} · brain ${h.brain}`);
       if (!h.gemini) setStatus("Add GEMINI_API_KEY to .env (free at aistudio.google.com/apikey), then restart.", true);
     }).catch(() => {});
-  }, [cloud, setStatus, toast, queueSave]);
+  }, [cloud, user?.email, setStatus, toast]);
 
   useEffect(() => {
     if (!loaded) return;
     store.set("todos", todos);
+    if (todos === remoteRef.current) return; // just came from the account
     queueSave({ todos });
   }, [loaded, todos, queueSave]);
+
+  // Pick up changes from other devices: when this page comes back on screen, and every few seconds while it's open.
+  useEffect(() => {
+    if (!cloud || !loaded) return;
+    let busy = false;
+    const pull = async () => {
+      if (busy || saving.current || document.visibilityState !== "visible") return;
+      busy = true;
+      try {
+        const r = await fetch("/api/space", { cache: "no-store" });
+        if (!r.ok) return;
+        const space = await r.json();
+        if (space.todos == null || saving.current) return; // a local change started meanwhile; it'll merge on save
+        const list = catchUp(space);
+        if (!same(list, space.todos.map(normalize))) queueSave({ todos: list }); // this device had something the account didn't
+      } catch {
+        // offline; try again next time
+      } finally {
+        busy = false;
+      }
+    };
+    const onShow = () => { if (document.visibilityState === "visible") pull(); };
+    const timer = setInterval(pull, PULL_EVERY);
+    document.addEventListener("visibilitychange", onShow);
+    window.addEventListener("focus", pull);
+    window.addEventListener("online", pull);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", onShow);
+      window.removeEventListener("focus", pull);
+      window.removeEventListener("online", pull);
+    };
+  }, [cloud, loaded, catchUp, queueSave]);
 
   useEffect(() => {
     if (!loaded) return;
@@ -162,13 +234,21 @@ export default function BlurtApp({ user }) {
   };
 
   // ---------- state changes ----------
-  const commit = useCallback((next) => {
+  // Apply a change that took the list from `base` to `next`. base is usually the current list; for an
+  // AI result it's the list the AI saw, so tasks that arrived from another device meanwhile survive.
+  const apply = useCallback((next, base = todosRef.current) => {
+    const s = stamp(base, next.map(normalize), deletedRef.current);
+    const m = merge(s.list, todosRef.current, s.deleted);
+    setDeleted(m.deleted);
+    todosRef.current = m.list;
+    setTodos(m.list);
+  }, []);
+
+  const commit = useCallback((next, base) => {
     historyRef.current = [...historyRef.current.slice(-29), todosRef.current];
     setCanUndo(true);
-    const list = next.map(normalize);
-    todosRef.current = list;
-    setTodos(list);
-  }, []);
+    apply(next, base);
+  }, [apply]);
 
   const update = (id, fn) => commit(todosRef.current.map((t) => (t.id === id ? fn(t) : t)));
 
@@ -178,11 +258,10 @@ export default function BlurtApp({ user }) {
     const prev = h[h.length - 1];
     historyRef.current = h.slice(0, -1);
     setCanUndo(h.length > 1);
-    todosRef.current = prev;
-    setTodos(prev);
+    apply(prev);
     setFresh(new Set());
     toast("Undone");
-  }, [toast]);
+  }, [toast, apply]);
 
   const remove = (t) => {
     commit(todosRef.current.filter((x) => x.id !== t.id));
@@ -204,7 +283,7 @@ export default function BlurtApp({ user }) {
     setFresh(new Set(data.todos.filter((t) => !before.has(t.id) || sig(before.get(t.id)) !== sig(t)).map((t) => t.id)));
     setView("open");
     setQuery("");
-    commit(data.todos);
+    commit(data.todos, sentRef.current);
     setHeard({ text: data.transcript || "", summary: data.summary || "" });
     console.info("[blurt] pipeline:", data.trace);
     setStatus("");
@@ -214,7 +293,11 @@ export default function BlurtApp({ user }) {
 
   const onDraft = (text) => { setHeard({ text, summary: "" }); setStatus("Got it — updating your list…"); };
 
-  const context = () => ({ vocabulary: vocab, language, todos: forServer(todosRef.current), today: todayLine() });
+  const sentRef = useRef([]); // the list the AI is working from
+  const context = () => {
+    sentRef.current = todosRef.current;
+    return { vocabulary: vocab, language, todos: forServer(todosRef.current), today: todayLine() };
+  };
 
   const fail = (draft, error) => {
     if (draft) openTypeWith(draft);
